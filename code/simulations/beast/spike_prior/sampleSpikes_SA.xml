@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><beast beautitemplate='Standard' beautistatus='' namespace="beast.core:beast.evolution.alignment:beast.evolution.tree.coalescent:beast.core.util:beast.evolution.nuc:beast.evolution.operators:beast.evolution.sitemodel:beast.evolution.substitutionmodel:beast.evolution.likelihoodbeast.base.evolution.alignment:beast.pkgmgmt:beast.base.core:beast.base.inference:beast.base.evolution.tree.coalescent:beast.pkgmgmt:beast.base.core:beast.base.inference.util:beast.evolution.nuc:beast.base.evolution.operator:beast.base.inference.operator:beast.base.evolution.sitemodel:beast.base.evolution.substitutionmodel:beast.base.evolution.likelihood" required="" version="2.7">
+
+
+
+<map name="Beta">beast.base.inference.distribution.Beta</map>
+<map name="Exponential">beast.base.inference.distribution.Exponential</map>
+<map name="InverseGamma">beast.base.inference.distribution.InverseGamma</map>
+<map name="LogNormal">beast.base.inference.distribution.LogNormalDistributionModel</map>
+<map name="Gamma">beast.base.inference.distribution.Gamma</map>
+<map name="Uniform">beast.base.inference.distribution.Uniform</map>
+<map name="prior">beast.base.inference.distribution.Prior</map>
+<map name="LaplaceDistribution">beast.base.inference.distribution.LaplaceDistribution</map>
+<map name="OneOnX">beast.base.inference.distribution.OneOnX</map>
+<map name="Normal">beast.base.inference.distribution.Normal</map>
+<map name="taxon">beast.base.evolution.alignment.Taxon</map>
+<map name="taxonset">beast.base.evolution.alignment.TaxonSet</map>
+<map name="Dirichlet" >beast.base.inference.distribution.Dirichlet</map>
+
+
+<parameter id="spikes" spec="beast.base.inference.parameter.RealParameter" name="stateNode" dimension="2">1</parameter>
+<tree id="simulatedTree" spec='beast.base.evolution.tree.TreeParser' IsLabelledNewick="true" adjustTipHeights="false"
+	  newick="(t1:0.02214258116,(t2:0.4403408232,t3:0.0):0.1):0;"/>
+
+<parameterization id="parameterization" spec="bdmmprime.parameterization.CanonicalParameterization" processLength="5.5">
+	<birthRate id="lambda" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="2.5" processLength="5.5"/>
+	<deathRate id="mu" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="2.0" processLength="5.5"/>
+	<samplingRate id="samplingProportion" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="0.15" processLength="5.5"/>
+	<removalProb id="removalProbSP" spec="bdmmprime.parameterization.SkylineVectorParameter" processLength="5.5">
+		<parameter id="r" spec="parameter.RealParameter" estimate="false" lower="0.0" name="skylineValues" upper="1.0">0.0</parameter>
+	</removalProb>
+</parameterization>
+
+
+<run spec="beast.base.inference.DirectSimulator" nSamples="100000">
+	<distribution id="posterior" spec="beast.base.inference.CompoundDistribution">
+
+		<prior name="distribution" spec="multitypespike.distribution.BranchSpikePrior" spikes="@spikes" spikeShape="1.0"
+			   tree="@simulatedTree" parameterization="@parameterization">
+		</prior>
+
+	</distribution>
+
+	<logger id="screenlog" spec="Logger" logEvery="10000">
+		<log idref="spikes"/>
+	</logger>
+
+	<logger fileName="sampledSpikes_SA.log" id="tracelog" logEvery="1" sanitiseHeaders="true" sort="smart">
+		<log idref="spikes"/>
+	</logger>
+
+</run>
+
+</beast>

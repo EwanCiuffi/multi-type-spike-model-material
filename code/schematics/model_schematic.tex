@@ -1,0 +1,130 @@
+\documentclass[tikz, border=10pt]{standalone}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usetikzlibrary{shapes.geometric, shapes.misc, arrows.meta, positioning, calc}
+
+\definecolor{myblue}{RGB}{0,114,178}
+\definecolor{myred}{RGB}{213,94,0}
+\definecolor{mygrey}{RGB}{140,140,140}
+\definecolor{mygold}{RGB}{253,224,71}
+\definecolor{myorange}{RGB}{234,130,23}
+
+\begin{document}
+\begin{tikzpicture}[
+    x=1.8cm, y=1.2cm, 
+    >={Stealth[length=2.5mm, width=2.5mm]}, 
+    font=\sffamily\small,
+    line cap=round
+]
+
+    % Global style for the hidden lineage crosses
+    \tikzset{hidden cross/.style={cross out, draw=#1, ultra thick, inner sep=0pt, minimum size=4pt}}
+
+    % ==========================================================================
+    % PANEL A: Single-type Skyline Spike Model
+    % ==========================================================================
+    \begin{scope}[local bounding box=panelA]
+        % Title
+        \node[font=\sffamily\large\bfseries, anchor=west] at (-0.2, 4.2) {(a)};
+
+        % Skyline Epoch Grid Lines & Labels
+        \draw[dashed, mygrey!60, thick] (2.0, 0) -- (2.0, 3.8);
+        \draw[dashed, mygrey!60, thick] (4.0, 0) -- (4.0, 3.8);
+
+        \node[mygrey!90, font=\sffamily\scriptsize\bfseries, align=center] at (1.0, 3.6) {Epoch 1};
+        \node[mygrey!90, font=\sffamily\scriptsize\bfseries, align=center] at (3.0, 3.6) {Epoch 2};
+
+        % Tree Topology (Single-type: Black lines)
+        \tikzset{branch/.style={ultra thick, black}}
+        \tikzset{lost/.style={thick, mygrey, dotted}}
+        \tikzset{spike/.style={star, star points=7, star point ratio=2.2, fill=mygold, draw=myorange, inner sep=2pt, thick}}
+
+        % Root to Speciation 1
+        \draw[branch] (0, 2.0) -- (1.2, 2.0);
+        
+        % Upper branch
+        \draw[branch] (1.2, 2.0) -- (1.2, 3.2) -- (4.0, 3.2) node[right, text=black] {Extant Tip};
+        \filldraw[black] (4.0, 3.2) circle (2.5pt);
+
+        % Lost lineage from upper branch (generating hidden event)
+        \draw[branch, dashed] (3.2, 3.2) -- (3.2, 2.5);
+        \node[hidden cross=black] at (3.2, 2.5) {};
+
+        % Lower branch with Sampled Ancestor
+        \draw[branch] (1.2, 2.0) -- (1.2, 0.8) -- (2.8, 0.8);
+        % Sampled ancestor node
+        \filldraw[black] (2.6, 0.8) circle (2.5pt) node[above=2pt, font=\sffamily\scriptsize] {Sampled Ancestor};
+        % Post-SA branch - Extinct at t=3.2
+        \draw[branch] (2.8, 0.8) -- (3.2, 0.8);
+        \draw[dotted, mygrey, thick] (3.2, 0.8) -- (4.0, 0.8);
+        \filldraw[black] (3.2, 0.8) circle (2.5pt);
+        \node[right, text=black] at (4.0, 0.8) {Sampled Extinct Tip};
+
+        % Spikes (Stars)
+        \node[spike] (S_spec1) at (1.2, 2.0) {};
+        \node[spike] (S_hidden) at (3.2, 3.2) {};
+
+    \end{scope}
+
+    % ==========================================================================
+    % PANEL B: Multi-type Skyline Spike Model
+    % ==========================================================================
+    \begin{scope}[yshift=-5.2cm, local bounding box=panelB]
+        % Title
+        \node[font=\sffamily\large\bfseries, anchor=west] at (-0.2, 4.2) {(b)};
+
+        % Skyline Epoch Grid Lines & Labels
+        \draw[dashed, mygrey!60, thick] (2.0, 0) -- (2.0, 3.8);
+        \draw[dashed, mygrey!60, thick] (4.0, 0) -- (4.0, 3.8);
+
+        % Time axis
+        \draw[->, thick, mygrey] (-0.2, 0) -- (4.3, 0) node[right, text=black] {Time ($t$)};
+        \foreach \x/\label in {0/$t_0$, 2/$t_1$, 4/$t_{\mathrm{present}}$} {
+            \draw[mygrey, thick] (\x, 0.1) -- (\x, -0.1) node[below, text=black, font=\sffamily\scriptsize] {\label};
+        }
+
+        % Tree Topology (Multi-type: Color-coded lines)
+        \tikzset{branchType0/.style={ultra thick, myred}}
+        \tikzset{branchType1/.style={ultra thick, myblue}}
+        \tikzset{lostType0/.style={thick, myred, dotted}}
+        \tikzset{lostType1/.style={thick, myblue, dotted}}
+        
+        % Spike styles
+        \tikzset{spikeType0/.style={star, star points=7, star point ratio=2.0, fill=mygold, draw=myred, inner sep=2pt, very thick}}
+        \tikzset{spikeType1/.style={star, star points=7, star point ratio=2.0, fill=mygold, draw=myblue, inner sep=2pt, very thick}}
+
+        % Root to Speciation 1 (Starts in Type 0)
+        \draw[branchType0] (0, 2.0) -- (1.2, 2.0);
+        
+        % Upper branch: starts as Type 0, transitions to Type 1
+        \draw[branchType0] (1.2, 2.0) -- (1.2, 3.2) -- (2.6, 3.2);
+        \draw[branchType1] (2.6, 3.2) -- (4.0, 3.2) node[right, text=black] {Extant Tip (Type 1)};
+        \filldraw[myblue] (4.0, 3.2) circle (2.5pt);
+        
+        % Lost lineage from upper branch (Type 1 hidden event)
+        \draw[branchType1, dashed] (3.2, 3.2) -- (3.2, 2.5);
+        \node[hidden cross=myblue] at (3.2, 2.5) {};
+
+        % Lower branch: remains Type 0 - Extinct at t=3.2
+        \draw[branchType0] (1.2, 2.0) -- (1.2, 0.8) -- (3.2, 0.8);
+        \draw[dotted, mygrey, thick] (3.2, 0.8) -- (4.0, 0.8);
+        \filldraw[myred] (3.2, 0.8) circle (2.5pt);
+        \node[right, text=black] at (4.0, 0.8) {Sampled Extinct Tip (Type 0)};
+        
+        % Lost lineage from lower branch (Type 0 hidden event)
+        \draw[branchType0, dashed] (2.4, 0.8) -- (2.4, 1.4);
+        \node[hidden cross=myred] at (2.4, 1.5) {};
+
+        % Spikes
+        \node[spikeType0] (S_spec1_mt) at (1.2, 2.0) {};
+        \node[spikeType0] (S_hidden_minus) at (2.4, 0.8) {};
+        \node[spikeType1] (S_hidden_plus) at (3.2, 3.2) {};
+
+        % Annotations & Pointer Arrows
+        \node[align=left, font=\sffamily\scriptsize] (lbl_trans) at (2.6, 4.0) {State Transition\\Type 0 $\to$ Type 1};
+        \draw[->, mygrey, thin] (lbl_trans.south) -- (2.6, 3.35);
+
+    \end{scope}
+
+\end{tikzpicture}
+\end{document}

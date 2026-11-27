@@ -1,0 +1,38 @@
+# OS / editor
+.DS_Store
+.Rhistory
+.Rproj.user/
+.vscode/
+.idea/
+
+# LaTeX build products
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.out
+*.run.xml
+*.synctex.gz
+*.toc
+*.ptc
+code/schematics/*.log
+
+# Heavy execution artefacts (archived on Zenodo, see data/DATA_ARCHIVE.md)
+results/empirical/*/*.log
+results/empirical/*/*.trees
+results/empirical/*/*.xml
+results/simulations/**/*.log
+results/simulations/**/*.trees
+results/simulations/**/*.rds
+results/simulations/**/truth/
+results/simulations/spike_direct/samples/
+*.xml.state
+
+# Raw raster covariate (external download, see data/DATA_ARCHIVE.md)
+data/raw/
+
+# Local scratch
+_to_delete/
+Rplots.pdf

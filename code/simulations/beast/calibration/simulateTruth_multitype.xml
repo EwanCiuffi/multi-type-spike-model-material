@@ -1,0 +1,238 @@
+<beast version="2.0" namespace="beast.base.inference.parameter:beast.base.inference:remaster:feast.simulation">
+
+    <map name="Beta">beast.base.inference.distribution.Beta</map>
+    <map name="Exponential">beast.base.inference.distribution.Exponential</map>
+    <map name="InverseGamma">beast.base.inference.distribution.InverseGamma</map>
+    <map name="LogNormal">beast.base.inference.distribution.LogNormalDistributionModel</map>
+    <map name="Gamma">beast.base.inference.distribution.Gamma</map>
+    <map name="Uniform">beast.base.inference.distribution.Uniform</map>
+    <map name="prior">beast.base.inference.distribution.Prior</map>
+    <map name="LaplaceDistribution">beast.base.inference.distribution.LaplaceDistribution</map>
+    <map name="OneOnX">beast.base.inference.distribution.OneOnX</map>
+    <map name="Normal">beast.base.inference.distribution.Normal</map>
+    <map name="taxon">beast.base.evolution.alignment.Taxon</map>
+    <map name="taxonset">beast.base.evolution.alignment.TaxonSet</map>
+    <map name="Dirichlet">beast.base.inference.distribution.Dirichlet</map>
+
+
+    <parameter id="mu_0" spec="parameter.RealParameter" name="stateNode" lower="0">2</parameter>
+    <parameter id="mu_1" spec="parameter.RealParameter" name="stateNode" lower="0">2</parameter>
+    <parameter id="samplingProportion_0" spec="parameter.RealParameter" name="stateNode" lower="0" upper="1" dimension="1">0.2</parameter>
+    <parameter id="samplingProportion_1" spec="parameter.RealParameter" name="stateNode" lower="0" upper="1" dimension="1">0.2</parameter>
+    <parameter id="mig_01" spec="parameter.RealParameter" name="stateNode" lower="0">2</parameter>
+    <parameter id="mig_10" spec="parameter.RealParameter" name="stateNode" lower="0">2</parameter>
+    <parameter id="kappa" spec="parameter.RealParameter" name="stateNode" lower="0">1</parameter>
+    <parameter id="siteShape" spec="parameter.RealParameter" name="stateNode" lower="0.01">1</parameter>
+    <parameter id="clockRate" spec="parameter.RealParameter" name="stateNode" lower="0" >0.1</parameter>
+    <parameter id="clockSD" spec="parameter.RealParameter" name="stateNode" lower="0">1</parameter>
+    <parameter id="spikeShape_0" spec="parameter.RealParameter" name="stateNode" lower="0.2" upper="10">1.0</parameter>
+    <parameter id="spikeShape_1" spec="parameter.RealParameter" name="stateNode" lower="0.2" upper="10">1.0</parameter>
+    <parameter id="spikeMean_0" spec="parameter.RealParameter" name="stateNode" lower="0">0.01</parameter>
+    <parameter id="spikeMean_1" spec="parameter.RealParameter" name="stateNode" lower="0">0.01</parameter>
+
+    <parameter id="divRate" spec="parameter.RealParameter" name="stateNode" lower="0">1.6</parameter>
+    <parameter id="origin" spec="parameter.RealParameter" name="stateNode" lower="0">3.0</parameter>
+
+    <parameter id="startTypeChoice" spec="parameter.RealParameter" name="stateNode" lower="0">1</parameter>
+
+
+    <run spec="Simulator" nSims="1">
+
+        <!-- net diversification rate-->
+        <simulate id="divRatePrior" spec="feast.parameter.RandomRealParameter" initial="@divRate">
+            <LogNormal name="distr" meanInRealSpace="true" offset="1.0" M="0.4" S="0.4"/>
+        </simulate>
+
+        <!--  death rate   -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@mu_0">
+            <LogNormal name="distr" meanInRealSpace="true" M="0.8" S="0.4"/>
+        </simulate>
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@mu_1">
+            <LogNormal name="distr" meanInRealSpace="true" M="0.8" S="0.4"/>
+        </simulate>
+
+        <!-- sampling proportion -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@samplingProportion_0">
+            <Beta name="distr" alpha="9" beta="15"/>
+        </simulate>
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@samplingProportion_1">
+            <Beta name="distr" alpha="9" beta="15"/>
+        </simulate>
+
+        <!-- migration rate -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@mig_01">
+            <Uniform name="distr" lower="0.3" upper="1.5"/>
+        </simulate>
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@mig_10">
+            <Uniform name="distr" lower="0.3" upper="1.5"/>
+        </simulate>
+
+        <!-- spike parameters -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@spikeShape_0">
+            <LogNormal  name="distr" meanInRealSpace="true" M="2" S="0.5"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@spikeShape_1">
+            <LogNormal  name="distr" meanInRealSpace="true" M="2" S="0.5"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@spikeMean_0">
+            <LogNormal  name="distr" meanInRealSpace="true" M="0.05" S="0.5"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@spikeMean_1">
+            <LogNormal  name="distr" meanInRealSpace="true" M="0.05" S="0.5"/>
+        </simulate>
+
+        <!-- other parameters -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@kappa">
+            <Exponential name="distr" mean="5"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@siteShape">
+            <Exponential name="distr" mean="1"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@clockRate">
+            <Gamma name="distr" alpha="10" beta="0.01"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@clockSD">
+            <Gamma name="distr" alpha="5" beta="0.05"/>
+        </simulate>
+
+        <!-- starting state prior probability -->
+        <simulate id="startTypeChoicePrior" spec="feast.parameter.RandomRealParameter" initial="@startTypeChoice">
+            <Uniform name="distr" lower="0" upper="1"/>
+        </simulate>
+
+
+        <simulate spec="SimulatedTree" id="tree">
+            <trajectory spec="StochasticTrajectory" id="traj" maxRetries="1" maxTime="@origin"
+                        mustHave="psiSamples + rhoSamplesX + rhoSamplesY &gt;= 45
+                &amp;&amp; psiSamples + rhoSamplesX + rhoSamplesY &lt;= 125
+                &amp;&amp; rhoSamplesX &gt;= 2
+                &amp;&amp; rhoSamplesY &gt;= 2
+                &amp;&amp; psiSamples &gt;= 5">
+
+                <population spec="feast.parameter.RealParameterFromFunction" id="X">
+                    <function spec="feast.expressions.ExpCalculator" value="theta(startTypeChoice - 0.5)">
+                        <arg idref="startTypeChoice"/>
+                    </function>
+                </population>
+
+                <population spec="feast.parameter.RealParameterFromFunction" id="Y">
+                    <function spec="feast.expressions.ExpCalculator" value="1.0 - theta(startTypeChoice - 0.5)">
+                        <arg idref="startTypeChoice"/>
+                    </function>
+                </population>
+
+                <samplePopulation spec="RealParameter" id="removed" value="0"/>
+                <samplePopulation spec="RealParameter" id="psiSamples" value="0"/>
+                <samplePopulation spec="RealParameter" id="rhoSamplesX" value="0"/>
+                <samplePopulation spec="RealParameter" id="rhoSamplesY" value="0"/>
+
+                <!-- birth -->
+                <reaction id="lambdaReactionX" spec="Reaction"> X -> 2X
+                    <rate id="lambda_0" spec="feast.expressions.ExpCalculator"
+                          value="divRate + mu_0">
+                        <arg idref="divRate"/>
+                        <arg idref="mu_0"/>
+                    </rate>
+                </reaction>
+                <reaction id="lambdaReactionY" spec="Reaction"> Y -> 2Y
+                    <rate id="lambda_1" spec="feast.expressions.ExpCalculator"
+                          value="divRate + mu_1">
+                        <arg idref="divRate"/>
+                        <arg idref="mu_1"/>
+                    </rate>
+                </reaction>
+
+                <!-- extinction -->
+                <reaction id="muReactionX" spec="Reaction" rate="@mu_0"> X -> removed </reaction>
+                <reaction id="muReactionY" spec="Reaction" rate="@mu_1"> Y -> removed </reaction>
+
+                <!--migration -->
+                <reaction spec="Reaction" rate="@mig_01"> X -> Y </reaction>
+                <reaction spec="Reaction" rate="@mig_10"> Y -> X </reaction>
+
+                <!-- sampling through time without removal -->
+                <reaction id="psiReactionX" spec="Reaction"> X -> X + psiSamples
+                    <rate id="psi_0" spec="feast.expressions.ExpCalculator"
+                        value="(samplingProportion_0 * mu_0)/(1 - samplingProportion_0)">
+                        <arg idref="samplingProportion_0"/>
+                        <arg idref="mu_0"/>
+                    </rate>
+                </reaction>
+                <reaction id="psiReactionY" spec="Reaction"> Y -> Y + psiSamples
+                    <rate id="psi_1" spec="feast.expressions.ExpCalculator"
+                          value="(samplingProportion_1 * mu_1)/(1 - samplingProportion_1)">
+                        <arg idref="samplingProportion_1"/>
+                        <arg idref="mu_1"/>
+                    </rate>
+                </reaction>
+
+                <!-- extant sampling -->
+                <reaction id="rhoReactionX" spec="PunctualReaction" times="2.999999999999">
+                    <p spec="feast.expressions.ExpCalculator" id="rho_0"
+                       value="(75.0 * (1.0 - samplingProportion_0)) / ((75.0 * (1.0 - samplingProportion_0)) + exp(divRate * 3.0) - 1.0)">
+                            <arg idref="divRate"/>
+                            <arg idref="samplingProportion_0"/>
+                    </p>
+                    X -> rhoSamplesX </reaction>
+                <reaction id="rhoReactionY" spec="PunctualReaction" times="2.999999999999">
+                    <p spec="feast.expressions.ExpCalculator" id="rho_1"
+                       value="(75.0 * (1.0 - samplingProportion_1)) / ((75.0 * (1.0 - samplingProportion_1)) + exp(divRate * 3.0) - 1.0)">
+                        <arg idref="divRate"/>
+                        <arg idref="samplingProportion_1"/>
+                    </p>
+                    Y -> rhoSamplesY </reaction>
+
+                <!-- All remaining lineages "removed" -->
+                <reaction spec="PunctualReaction" p="1" times="@origin"> X -> removed </reaction> 
+                <reaction spec="PunctualReaction" p="1" times="@origin"> Y -> removed </reaction>
+            </trajectory>
+        </simulate>
+
+
+        <logger spec="Logger" mode="tree" fileName="truth/tree_$(index).trees">
+            <log spec="TypedTreeLogger" removeSingletonNodes="true">
+                <tree id="prunedTree" spec="PrunedTree" samplePops="psiSamples,rhoSamplesX,rhoSamplesY" simulatedTree="@tree"/>
+            </log>
+        </logger>
+
+
+        <logger spec="Logger" logEvery="1" fileName="truth/truth_$(index).log">
+            <log idref="divRate"/>
+            <log idref="lambda_0"/>
+            <log idref="lambda_1"/>
+            <log idref="samplingProportion_0"/>
+            <log idref="samplingProportion_1"/>
+            <log idref="mu_0"/>
+            <log idref="mu_1"/>
+            <log idref="psi_0"/>
+            <log idref="psi_1"/>
+            <log idref="rho_0"/>
+            <log idref="rho_1"/>
+            <log idref="mig_01"/>
+            <log idref="mig_10"/>
+            <log idref="kappa"/>
+            <log idref="siteShape"/>
+            <log idref="clockRate"/>
+            <log idref="clockSD"/>
+            <log idref="spikeShape_0"/>
+            <log idref="spikeShape_1"/>
+            <log idref="spikeMean_0"/>
+            <log idref="spikeMean_1"/>
+            <log idref="origin"/>
+        </logger>
+
+
+        <logger id="screenlog" spec="Logger" logEvery="1">
+            <log idref="divRate"/>
+            <log idref="rho_0"/>
+            <log idref="rho_1"/>
+        </logger>
+
+    </run>
+</beast>

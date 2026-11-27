@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><beast beautitemplate="Standard" beautistatus="" namespace="beast.core:beast.evolution.alignment:beast.evolution.tree.coalescent:beast.core.util:beast.evolution.nuc:beast.evolution.operators:beast.evolution.sitemodel:beast.evolution.substitutionmodel:beast.base.evolution.alignment:beast.pkgmgmt:beast.base.core:beast.base.inference:beast.base.evolution.tree.coalescent:beast.pkgmgmt:beast.base.core:beast.base.inference.util:beast.evolution.nuc:beast.base.evolution.operator:beast.base.inference.operator:beast.base.evolution.sitemodel:beast.base.evolution.substitutionmodel:beast.base.evolution.likelihood" required="BEAST.base v2.7.5:BICEPS v1.1.2:bModelTest:ORC v1.1.2:BEASTLabs v2.0.2" version="2.7">
+
+
+    <map name="Uniform" >beast.base.inference.distribution.Uniform</map>
+    <map name="Exponential" >beast.base.inference.distribution.Exponential</map>
+    <map name="LogNormal" >beast.base.inference.distribution.LogNormalDistributionModel</map>
+    <map name="Normal" >beast.base.inference.distribution.Normal</map>
+    <map name="Beta" >beast.base.inference.distribution.Beta</map>
+    <map name="Gamma" >beast.base.inference.distribution.Gamma</map>
+    <map name="LaplaceDistribution" >beast.base.inference.distribution.LaplaceDistribution</map>
+    <map name="prior" >beast.base.inference.distribution.Prior</map>
+    <map name="InverseGamma" >beast.base.inference.distribution.InverseGamma</map>
+    <map name="OneOnX" >beast.base.inference.distribution.OneOnX</map>
+    <map name="Poisson" >beast.base.inference.distribution.Poisson</map>
+    <map name="Dirichlet" >beast.base.inference.distribution.Dirichlet</map>
+
+<!--Dummy alignment-->
+    <data id="data" spec="beast.base.evolution.alignment.Alignment" dataType="nucleotide">
+        <plate var="s" range="1,2,3">
+            <sequence taxon="t$(s)">?</sequence>
+        </plate>
+    </data>
+
+    <run id="mcmc" spec="MCMC" chainLength="10000000">
+        <state id="state" spec="State" storeEvery="100000">
+
+            <stateNode spec="beast.base.evolution.tree.TreeParser" id="tree" IsLabelledNewick="true" adjustTipHeights="false"
+                   newick="(t1:0.02214258116,(t2:0.4403408232,t3:0.0):0.1):0;"/>
+
+            <parameter id="spikes" spec="parameter.RealParameter" name="stateNode" lower="0" dimension="3">1</parameter>
+
+        </state>
+
+        <distribution id="posterior" spec="CompoundDistribution">
+            <distribution id="prior" spec="CompoundDistribution">
+
+                <prior id="BranchSpikePrior" name="distribution" spec="multitypespike.distribution.BranchSpikePrior"
+                       spikes="@spikes" tree="@tree" spikeShape="1.0">
+
+                <parameterization id="parameterization" spec="bdmmprime.parameterization.CanonicalParameterization" processLength="5.5">
+                    <birthRate id="lambdaSP" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="2.5" processLength="5.5"/>
+                    <deathRate id="muSP" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="2.0" processLength="5.5"/>
+                    <samplingRate id="samplingProportionSP" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="0.15" processLength="5.5"/>
+                    <removalProb id="removalProbSP" spec="bdmmprime.parameterization.SkylineVectorParameter" processLength="5.5">
+                        <parameter id="r" spec="parameter.RealParameter" estimate="false" lower="0.0" name="skylineValues" upper="1.0">0.0</parameter>
+                    </removalProb>
+                </parameterization>
+                </prior>
+
+            </distribution>
+
+            <distribution id="likelihood" spec="beast.base.inference.CompoundDistribution">
+                <distribution data="@data" id="treeLikelihood" spec="TreeLikelihood" tree="@tree">
+                    <siteModel spec="beast.base.evolution.sitemodel.SiteModel" shape="0.5" gammaCategoryCount="4">
+                        <substModel id="substModel" spec="HKY" kappa="1.0">
+                            <frequencies spec="Frequencies" frequencies="0.25 0.25 0.25 0.25" />
+                        </substModel>
+                    </siteModel>
+
+                </distribution>
+            </distribution>
+
+        </distribution>
+        
+        <operator id="spikeOperator" spec="multitypespike.operator.TargetedSpikeOperator" spikes="@spikes"
+          branchSpikePrior="@BranchSpikePrior" tree="@tree" weight="20.0"/>
+
+
+        <operator id="SpikeScaler" spec="kernel.BactrianScaleOperator" parameter="@spikes" scaleFactor="0.1" weight="10.0"/>
+
+        <operator id="SpikeFlipOperator" spec="multitypespike.operator.SpikeFlipOperator" parameterization="@parameterization" spikes="@spikes" spikeShape="1.0" weight="10.0"/>
+
+
+        <logger id="tracelog" spec="Logger" fileName="spikesMCMC_SA.log" logEvery="100" model="@posterior" sanitiseHeaders="true" sort="smart">
+            <log idref="spikes"/>
+        </logger>
+
+        <logger id="screenlog" spec="Logger" logEvery="10000">
+            <log idref="spikes"/>
+        </logger>
+
+        <operatorschedule id="OperatorSchedule" spec="OperatorSchedule" autoOptimizeDelay="5000"/>
+    </run>
+
+</beast>
+
+

@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?><beast beautitemplate='Standard' beautistatus='' namespace="beast.core:beast.evolution.alignment:beast.base.evolution.alignment:beast.base.evolution.tree:beast.base.inference.parameter:beast.evolution.tree.coalescent:beast.core.util:beast.evolution.nuc:beast.evolution.operators:beast.evolution.sitemodel:beast.evolution.substitutionmodel:beast.evolution.likelihoodbeast.base.evolution.alignment:beast.pkgmgmt:beast.base.core:beast.base.inference:beast.base.evolution.tree.coalescent:beast.pkgmgmt:beast.base.core:beast.base.inference.util:beast.evolution.nuc:beast.base.evolution.operator:beast.base.inference.operator:beast.base.evolution.sitemodel:beast.base.evolution.substitutionmodel:beast.base.evolution.likelihood:feast.simulation:bdmmprime.distribution:bdmmprime.parameterization:bdmmprime.mapping" required="" version="2.7">
+
+
+<map name="Beta">beast.base.inference.distribution.Beta</map>
+	<map name="Exponential">beast.base.inference.distribution.Exponential</map>
+	<map name="InverseGamma">beast.base.inference.distribution.InverseGamma</map>
+	<map name="LogNormal">beast.base.inference.distribution.LogNormalDistributionModel</map>
+	<map name="Gamma">beast.base.inference.distribution.Gamma</map>
+	<map name="Uniform">beast.base.inference.distribution.Uniform</map>
+	<map name="prior">beast.base.inference.distribution.Prior</map>
+	<map name="LaplaceDistribution">beast.base.inference.distribution.LaplaceDistribution</map>
+	<map name="OneOnX">beast.base.inference.distribution.OneOnX</map>
+	<map name="Normal">beast.base.inference.distribution.Normal</map>
+	<map name="taxon">beast.base.evolution.alignment.Taxon</map>
+	<map name="taxonset">beast.base.evolution.alignment.TaxonSet</map>
+	<map name="Dirichlet" >beast.base.inference.distribution.Dirichlet</map>
+
+
+	<parameter id="spikes" spec="beast.base.inference.parameter.RealParameter" name="stateNode" dimension="$(nBranches)" lower="0">1</parameter>
+	<parameter id="spikeShape" spec="beast.base.inference.parameter.RealParameter" name="stateNode">$(spikeShape)</parameter>
+	<parameter id="origin" spec="parameter.RealParameter" name="stateNode" lower="0">$(origin)</parameter>
+
+	<tree id="simulatedTree" spec='beast.base.evolution.tree.TreeParser' newick="$(tree)" IsLabelledNewick="true" adjustTipHeights="false" offset="0"/>
+
+	<taxonset  spec="TaxonSet" id="taxonSet">
+		<plate var="s" range="$(taxonRange)">
+			<taxon spec="Taxon" id="t$(s)"/>
+		</plate>
+	</taxonset>
+
+	<typeTraitSet id="typeTraitSet" spec="TraitSet" traitname="type" taxa="@taxonSet" value="$(traitSet)"/>
+
+	<startTypePriorProbs id="startTypePriorProbs" spec="RealParameter" value="1 0"/>
+
+	<parameterization id="parameterization" spec="bdmmprime.parameterization.CanonicalParameterization">
+<!--		<processLength id="origin" spec="parameter.RealParameter" value="1"/>-->
+		<typeSet id="typeSet" spec="TypeSet" value="0,1" typeTraitSet="@typeTraitSet"/>
+		<processLength idref="origin"/>
+		<birthRate id="lambda" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="$(lambda)" processLength="@origin">
+	<!--		<parameter id="birthRateChangeTimes" spec="parameter.RealParameter" dimension="2" estimate="false" lower="0.0" name="changeTimes">1.5 3.0</parameter>-->
+		</birthRate>
+		<deathRate id="mu" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="$(mu)" processLength="@origin"/>
+		<samplingRate id="samplingRateSP" spec="bdmmprime.parameterization.SkylineVectorParameter" skylineValues="$(psi)" processLength="@origin">
+	<!--		<parameter id="samplingRateChangeTimes" spec="parameter.RealParameter" dimension="2" estimate="false" lower="0.0" name="changeTimes">1.5 3.0</parameter>-->
+		</samplingRate>
+		<migrationRate spec="SkylineMatrixParameter">
+			<skylineValues spec="RealParameter" value="$(migrationRate)"/>
+		</migrationRate>
+		<removalProb spec="SkylineVectorParameter">
+			<skylineValues spec="RealParameter" value="$(r) $(r)"/>
+		</removalProb>
+		<rhoSampling id="rhoSP" spec="bdmmprime.parameterization.TimedParameter" processLength="@origin" values="$(rho)" times="0" timesAreAges="true"/>
+	</parameterization>
+
+	<distribution id="bdmDistr" spec="bdmmprime.distribution.BirthDeathMigrationDistribution" parameterization="@parameterization"
+				  conditionOnSurvival="true" tree="@simulatedTree" typeTraitSet="@typeTraitSet" startTypePriorProbs="@startTypePriorProbs"
+				  storeIntegrationResults="true">
+	</distribution>
+
+	<run spec="beast.base.inference.DirectSimulator" nSamples="1">
+    <!-- <run spec="beast.base.inference.DirectSimulator" nSamples="10000"> -->
+		<distribution id="posterior" spec="beast.base.inference.CompoundDistribution">
+
+			<prior name="distribution" spec="multitypespike.distribution.BranchSpikePrior" spikes="@spikes" spikeShape="@spikeShape"
+				   tree="@simulatedTree" parameterization="@parameterization" startTypePriorProbs="@startTypePriorProbs" bdmDistr="@bdmDistr">
+			</prior>
+
+		</distribution>
+
+		<logger id="screenlog" spec="Logger" logEvery="1000">
+			<log idref="spikes"/>
+		</logger>
+
+		<logger fileName="samples/rep_$(index).log" id="tracelog" logEvery="1" sanitiseHeaders="true" sort="smart">
+			<log idref="spikes"/>
+		</logger>
+
+<!--		<logger id="treelog" spec="Logger" fileName="truth/spikes_$(index).trees" logEvery="10000" mode="tree">-->
+<!--			<log id="TreeWithMetaDataLogger.t:tree" spec="beast.base.evolution.TreeWithMetaDataLogger" tree="@simulatedTree">-->
+<!--				<metadata idref="spikes"/>-->
+<!--			</log>-->
+<!--		</logger>-->
+
+	</run>
+
+</beast>

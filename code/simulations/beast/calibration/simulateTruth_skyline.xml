@@ -1,0 +1,156 @@
+<beast version="2.0" namespace="beast.base.inference.parameter:beast.base.inference:remaster:feast.simulation">
+
+    <map name="Beta">beast.base.inference.distribution.Beta</map>
+    <map name="Exponential">beast.base.inference.distribution.Exponential</map>
+    <map name="InverseGamma">beast.base.inference.distribution.InverseGamma</map>
+    <map name="LogNormal">beast.base.inference.distribution.LogNormalDistributionModel</map>
+    <map name="Gamma">beast.base.inference.distribution.Gamma</map>
+    <map name="Uniform">beast.base.inference.distribution.Uniform</map>
+    <map name="prior">beast.base.inference.distribution.Prior</map>
+    <map name="LaplaceDistribution">beast.base.inference.distribution.LaplaceDistribution</map>
+    <map name="OneOnX">beast.base.inference.distribution.OneOnX</map>
+    <map name="Normal">beast.base.inference.distribution.Normal</map>
+    <map name="taxon">beast.base.evolution.alignment.Taxon</map>
+    <map name="taxonset">beast.base.evolution.alignment.TaxonSet</map>
+    <map name="Dirichlet" >beast.base.inference.distribution.Dirichlet</map>
+
+
+
+    <parameter id="mu" spec="parameter.RealParameter" name="stateNode" lower="0" dimension="2">2</parameter>
+    <parameter id="divRate" spec="parameter.RealParameter" name="stateNode" lower="0">1.6</parameter>
+    <parameter id="samplingProportion" spec="parameter.RealParameter" name="stateNode" lower="0" upper="1" dimension="2">0.2</parameter>
+    <parameter id="kappa" spec="parameter.RealParameter" name="stateNode" lower="0">1</parameter>
+    <parameter id="siteShape" spec="parameter.RealParameter" name="stateNode" lower="0.01">1</parameter>
+    <parameter id="clockRate" spec="parameter.RealParameter" name="stateNode" lower="0" >0.1</parameter>
+    <parameter id="clockSD" spec="parameter.RealParameter" name="stateNode" lower="0">1</parameter>
+    <parameter id="spikeShape" spec="parameter.RealParameter" name="stateNode" lower="0.2" upper="10">1.0</parameter>
+    <parameter id="spikeMean" spec="parameter.RealParameter" name="stateNode" lower="0">0.01</parameter>
+    <parameter id="origin" spec="parameter.RealParameter" name="stateNode" lower="0">3.0</parameter>
+
+    <run spec="Simulator" nSims="1">
+
+        <!-- net diversification rate-->
+        <simulate id="divRatePrior" spec="feast.parameter.RandomRealParameter" initial="@divRate">
+            <LogNormal name="distr" meanInRealSpace="true" offset="1.0" M="0.4" S="0.4"/>
+        </simulate>
+
+        <!-- death rate-->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@mu">
+            <LogNormal name="distr" meanInRealSpace="true" offset="0" M="0.8" S="0.4"/>
+        </simulate>
+
+        <!-- sampling proportion -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@samplingProportion">
+            <Beta name="distr" alpha="9" beta="15"/>
+        </simulate>
+
+        <!-- spike parameters -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@spikeShape">
+            <LogNormal  name="distr" meanInRealSpace="true" M="2.0" S="0.5"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@spikeMean">
+            <LogNormal  name="distr" meanInRealSpace="true" M="0.05" S="0.5"/>
+        </simulate>
+
+        <!-- other parameters -->
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@kappa">
+            <Exponential name="distr" mean="5.0"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@siteShape">
+            <Exponential name="distr" mean="1.0"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@clockRate">
+            <Gamma name="distr" alpha="10" beta="0.01"/>
+        </simulate>
+
+        <simulate spec="feast.parameter.RandomRealParameter" initial="@clockSD">
+            <Gamma name="distr" alpha="5" beta="0.05"/>
+        </simulate>
+
+
+        <simulate spec="SimulatedTree" id="tree">
+            <trajectory spec="StochasticTrajectory" id="traj" maxRetries="1" maxTime="@origin"
+                        mustHave="psiSamples + rhoSamples &gt;= 45  &amp;&amp; psiSamples + rhoSamples &lt;= 125
+                        &amp;&amp; rhoSamples &gt;= 2 &amp;&amp; psiSamples &gt;= 5">
+
+                <population spec="RealParameter" id="X" value="1"/>
+                <samplePopulation spec="RealParameter" id="psiSamples" value="0"/>
+                <samplePopulation spec="RealParameter" id="rhoSamples" value="0"/>
+
+                <reaction id="lambdaReaction" spec="Reaction" changeTimes="1.5"> X -> 2X
+                    <rate id="lambda" spec="feast.expressions.ExpCalculator"
+                          value="divRate + mu">
+                        <arg idref="divRate"/>
+                        <arg idref="mu"/>
+                    </rate>
+                </reaction>
+
+
+                <reaction id="muReaction" spec="Reaction" rate="@mu" changeTimes="1.5"> X -> 0
+                </reaction>
+
+                <reaction id="psiReaction" spec="Reaction" changeTimes="1.5"> X -> X + psiSamples
+                    <rate id="psi" spec="feast.expressions.ExpCalculator"
+                        value="(samplingProportion * mu)/(1 - samplingProportion)">
+                        <arg idref="samplingProportion"/>
+                        <arg idref="mu"/>
+                    </rate>
+                </reaction>
+
+                <reaction id="rhoReaction" spec="PunctualReaction" times="2.999999999999">
+                    <p spec="feast.expressions.ExpCalculator" id="rho"
+                       value="(75.0 * (1.0 - sum(samplingProportion)/2 )) / ((75.0 * (1.0 - sum(samplingProportion)/2 )) + exp(divRate * 3.0) - 1.0)">
+                        <arg idref="samplingProportion"/>
+                        <arg idref="divRate"/>
+                    </p>
+                    X -> rhoSamples
+                </reaction>
+
+            </trajectory>
+        </simulate>
+
+
+        <logger spec="Logger" mode="tree" fileName="truth/tree_$(index).trees">
+            <log spec="TypedTreeLogger" tree="@tree"/>
+        </logger>
+
+        <logger spec="Logger">
+            <log idref="divRate"/>
+            <log idref="lambda"/>
+            <log idref="mu"/>
+            <log idref="psi"/>
+            <log idref="samplingProportion"/>
+            <log idref="rho"/>
+            <log idref="kappa"/>
+            <log idref="siteShape"/>
+            <log idref="clockRate"/>
+            <log idref="clockSD"/>
+            <log idref="spikeShape"/>
+            <log idref="spikeMean"/>
+            <log idref="samplingProportion"/>
+        </logger>
+
+        <logger spec="Logger" logEvery="1" fileName="truth/truth_$(index).log">
+            <log idref="divRate"/>
+            <log idref="lambda"/>
+            <log idref="samplingProportion"/>
+            <log idref="mu"/>
+            <log idref="psi"/>
+            <log idref="kappa"/>
+            <log idref="rho"/>
+            <log idref="siteShape"/>
+            <log idref="clockRate"/>
+            <log idref="clockSD"/>
+            <log idref="spikeShape"/>
+            <log idref="spikeMean"/>
+            <log id="SACount" spec="sa.evolution.tree.SampledAncestorLogger" tree="@tree"/>
+            <log idref="origin"/>
+        </logger>
+
+    </run>
+
+
+</beast>
