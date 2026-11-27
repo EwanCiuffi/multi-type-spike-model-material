@@ -1,4 +1,4 @@
-# Code and data for *Bayesian Inference of Trait-Dependent Punctuated Evolution: The Role of Terrain Ruggedness in Indo-European Diversification*
+# Code and data for *A Bayesian Inference of Trait-Dependent Punctuated Evolution: The Role of Terrain Ruggedness in Indo-European Diversification*
 
 
 The model itself is implemented in the
